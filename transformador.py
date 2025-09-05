@@ -19,6 +19,21 @@ COL_PROJ = 9                  # opcional
 def is_empty(v) -> bool:
     return pd.isna(v) or str(v).strip() == ""
 
+def fmt_proj(v) -> str:
+    """Inteiro sem casas (se vazio -> ''), preservando zeros à esquerda."""
+    if is_empty(v):
+        return ""
+    
+    # Converte para string e remove espaços
+    str_val = str(v).strip()
+    
+    # Remove apenas pontos, mas mantém zeros à esquerda
+    # Usamos replace para remover apenas pontos, não outros caracteres
+    cleaned_val = str_val.replace('.', '')
+    
+    # Verifica se o resultado contém apenas dígitos
+    if cleaned_val.isdigit():
+        return cleaned_val
 def fmt_int(v) -> str:
     """Inteiro sem casas (se vazio -> '')."""
     if is_empty(v):
@@ -120,12 +135,13 @@ class TransformadorPlanilha:
         data_ = row.iloc[COL_DATA]
         data_em_yyyymmdd = fmt_date_yyyymmdd(data_)
         cc = fmt_str(row.iloc[COL_CC])
-        proj = fmt_str(row.iloc[COL_PROJ]).replace('.','') if COL_PROJ < len(row) else ""
+        proj = fmt_proj(row.iloc[COL_PROJ]).replace('.','') if COL_PROJ < len(row) else ""
 
         # monta campos CONTA / CONTACREDITO / CONTADEBITO vazios quando não há número
         conta_txt = f"@CODIGOREDUZIDO, VERSAO({conta}, 4)" if conta else ""
         contadebito_txt = f"@CODIGOREDUZIDO, VERSAO({debito}, 4)" if debito else ""
         contacredito_txt = f"@CODIGOREDUZIDO, VERSAO({credito}, 4)" if credito else ""
+        projeto_txt = f"@CODIGOREDUZIDO({proj})" if proj else ""
 
         historico_txt = f"@CODIGO({cod_hist})" if cod_hist else ""
 
@@ -163,7 +179,7 @@ class TransformadorPlanilha:
                 "PERCENTUAL=100\n"
                 f"VALOR={valor}\n"
                 f"NATUREZA={natureza}\n"
-                f"PROJETO=@CODIGOREDUZIDO({proj})\n"
+                f"PROJETO={projeto_txt}\n"
             )
 
         bloco += (
